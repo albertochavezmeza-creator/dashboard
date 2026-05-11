@@ -1,0 +1,437 @@
+
+<h2 class="sr-only">Dashboard interactivo de conversión contact center 2026. Incluye gráficos de leads, agendados y tasa de conversión en línea, con resúmenes automáticos por día, semana, día de semana y mes.</h2>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.dash{padding:1rem 0;font-family:var(--font-sans)}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:1.25rem}
+.topbar-title{font-size:16px;font-weight:500;color:var(--color-text-primary)}
+.topbar-sub{font-size:11px;color:var(--color-text-secondary);margin-top:3px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.controls select{font-size:12px;padding:5px 9px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:1.25rem}
+.kpi{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 14px}
+.kpi-lbl{font-size:10px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.kpi-val{font-size:21px;font-weight:500;color:var(--color-text-primary)}
+.kpi-delta{font-size:11px;margin-top:3px}
+.tabs{display:flex;gap:2px;margin-bottom:1.1rem;border-bottom:0.5px solid var(--color-border-tertiary)}
+.tab{font-size:12px;padding:6px 13px;border:none;background:none;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}
+.tab.on{color:#4A7FA5;border-bottom-color:#4A7FA5;font-weight:500}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.2rem;margin-bottom:.9rem}
+.card-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.legend span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary)}
+.legend b{display:inline-block;width:10px;height:3px;border-radius:2px}
+.legend b.sq{height:10px;border-radius:2px}
+.summary-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 14px;margin-top:.7rem;font-size:12px;color:var(--color-text-secondary);line-height:1.6;border-left:3px solid #7EB8C9;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0}
+.summary-box strong{color:var(--color-text-primary);font-weight:500}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.9rem}
+.view{display:none}
+.view.on{display:block}
+.toggle-btn{font-size:11px;padding:4px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;transition:background .15s}
+.toggle-btn.on{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary)}
+.chart-actions{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+</style>
+
+<div class="dash">
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title"><i class="ti ti-chart-line" aria-hidden="true" style="font-size:15px;margin-right:6px;color:#7EB8C9"></i>Conversión · Contact Center 2026</div>
+    <div class="topbar-sub">Base conversion · Feb – May · Actualización manual</div>
+  </div>
+  <div class="controls">
+    <select id="filtMes"><option value="todos">Todos los meses</option><option value="febrero">Febrero</option><option value="marzo">Marzo</option><option value="abril">Abril</option><option value="mayo">Mayo</option></select>
+    <select id="filtSem"><option value="todas">Todas las semanas</option></select>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-lbl"><i class="ti ti-users" aria-hidden="true"></i> Total leads</div><div class="kpi-val" id="k-leads">—</div><div class="kpi-delta" id="k-leads-d"></div></div>
+  <div class="kpi"><div class="kpi-lbl"><i class="ti ti-calendar-check" aria-hidden="true"></i> Agendados</div><div class="kpi-val" id="k-ag">—</div><div class="kpi-delta" id="k-ag-d"></div></div>
+  <div class="kpi"><div class="kpi-lbl"><i class="ti ti-trending-up" aria-hidden="true"></i> Conversión prom.</div><div class="kpi-val" id="k-conv">—</div><div class="kpi-delta" id="k-conv-d"></div></div>
+  <div class="kpi"><div class="kpi-lbl"><i class="ti ti-calendar" aria-hidden="true"></i> Días con datos</div><div class="kpi-val" id="k-dias">—</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" data-v="dia">Por día</button>
+  <button class="tab" data-v="semana">Por semana</button>
+  <button class="tab" data-v="diasem">Día de semana</button>
+  <button class="tab" data-v="mes">Por mes</button>
+</div>
+
+<div id="view-dia" class="view on">
+  <div class="card">
+    <div class="card-title">Leads y agendados diarios</div>
+    <div class="chart-actions">
+      <button class="toggle-btn on" id="tog-leads">Leads</button>
+      <button class="toggle-btn on" id="tog-ag">Agendados</button>
+    </div>
+    <div class="legend">
+      <span><b class="sq" style="background:#7EB8C9"></b>Leads</span>
+      <span><b class="sq" style="background:#8FBF9F"></b>Agendados</span>
+      <span><b style="background:#C9956A"></b>Conversión %</span>
+    </div>
+    <div style="position:relative;width:100%;height:260px"><canvas id="c-dia" role="img" aria-label="Leads, agendados y conversión por día">Datos diarios de leads agendados y conversión.</canvas></div>
+    <div class="summary-box" id="sum-dia">—</div>
+  </div>
+</div>
+
+<div id="view-semana" class="view">
+  <div class="card">
+    <div class="card-title">Totales por semana</div>
+    <div class="legend">
+      <span><b class="sq" style="background:#7EB8C9"></b>Leads</span>
+      <span><b class="sq" style="background:#8FBF9F"></b>Agendados</span>
+      <span><b style="background:#C9956A"></b>Conversión %</span>
+    </div>
+    <div style="position:relative;width:100%;height:280px"><canvas id="c-sem" role="img" aria-label="Leads agendados y conversión por semana">Datos semanales.</canvas></div>
+    <div class="summary-box" id="sum-sem">—</div>
+  </div>
+</div>
+
+<div id="view-diasem" class="view">
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Promedio de leads por día de semana</div>
+      <div style="position:relative;width:100%;height:240px"><canvas id="c-ds-l" role="img" aria-label="Leads promedio por día de semana">Leads por día de semana.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Promedio de agendados por día de semana</div>
+      <div style="position:relative;width:100%;height:240px"><canvas id="c-ds-a" role="img" aria-label="Agendados promedio por día de semana">Agendados por día de semana.</canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tasa de conversión por día de semana</div>
+    <div class="legend"><span><b style="background:#C9956A"></b>Conversión %</span></div>
+    <div style="position:relative;width:100%;height:200px"><canvas id="c-ds-c" role="img" aria-label="Conversión por día de semana">Conversión por día de semana.</canvas></div>
+    <div class="summary-box" id="sum-ds">—</div>
+  </div>
+</div>
+
+<div id="view-mes" class="view">
+  <div class="card">
+    <div class="card-title">Resumen mensual</div>
+    <div class="legend">
+      <span><b class="sq" style="background:#7EB8C9"></b>Leads</span>
+      <span><b class="sq" style="background:#8FBF9F"></b>Agendados</span>
+      <span><b style="background:#C9956A"></b>Conversión %</span>
+    </div>
+    <div style="position:relative;width:100%;height:300px"><canvas id="c-mes" role="img" aria-label="Métricas mensuales">Métricas por mes.</canvas></div>
+    <div class="summary-box" id="sum-mes">—</div>
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const RAW=[
+  {s:"Semana 2",mes:"febrero",ds:"lunes",f:46055,leads:163,ag:32},
+  {s:"Semana 2",mes:"febrero",ds:"martes",f:46056,leads:252,ag:25},
+  {s:"Semana 2",mes:"febrero",ds:"miércoles",f:46057,leads:235,ag:33},
+  {s:"Semana 2",mes:"febrero",ds:"jueves",f:46058,leads:221,ag:20},
+  {s:"Semana 2",mes:"febrero",ds:"viernes",f:46059,leads:163,ag:12},
+  {s:"Semana 2",mes:"febrero",ds:"sábado",f:46060,leads:194,ag:5},
+  {s:"Semana 2",mes:"febrero",ds:"domingo",f:46061,leads:203,ag:3},
+  {s:"Semana 3",mes:"febrero",ds:"lunes",f:46062,leads:211,ag:25},
+  {s:"Semana 3",mes:"febrero",ds:"martes",f:46063,leads:200,ag:25},
+  {s:"Semana 3",mes:"febrero",ds:"miércoles",f:46064,leads:262,ag:23},
+  {s:"Semana 3",mes:"febrero",ds:"jueves",f:46065,leads:199,ag:18},
+  {s:"Semana 3",mes:"febrero",ds:"viernes",f:46066,leads:209,ag:17},
+  {s:"Semana 3",mes:"febrero",ds:"sábado",f:46067,leads:267,ag:4},
+  {s:"Semana 3",mes:"febrero",ds:"domingo",f:46068,leads:191,ag:5},
+  {s:"Semana 4",mes:"febrero",ds:"lunes",f:46069,leads:212,ag:32},
+  {s:"Semana 4",mes:"febrero",ds:"martes",f:46070,leads:241,ag:24},
+  {s:"Semana 4",mes:"febrero",ds:"miércoles",f:46071,leads:256,ag:22},
+  {s:"Semana 4",mes:"febrero",ds:"jueves",f:46072,leads:266,ag:22},
+  {s:"Semana 4",mes:"febrero",ds:"viernes",f:46073,leads:283,ag:20},
+  {s:"Semana 4",mes:"febrero",ds:"sábado",f:46074,leads:261,ag:3},
+  {s:"Semana 4",mes:"febrero",ds:"domingo",f:46075,leads:291,ag:2},
+  {s:"Semana 5",mes:"febrero",ds:"lunes",f:46076,leads:272,ag:38},
+  {s:"Semana 5",mes:"febrero",ds:"martes",f:46077,leads:99,ag:20},
+  {s:"Semana 5",mes:"febrero",ds:"miércoles",f:46078,leads:87,ag:17},
+  {s:"Semana 5",mes:"febrero",ds:"jueves",f:46079,leads:77,ag:18},
+  {s:"Semana 5",mes:"febrero",ds:"viernes",f:46080,leads:91,ag:19},
+  {s:"Semana 5",mes:"febrero",ds:"sábado",f:46081,leads:82,ag:3},
+  {s:"Semana 2",mes:"marzo",ds:"lunes",f:46083,leads:155,ag:30},
+  {s:"Semana 2",mes:"marzo",ds:"martes",f:46084,leads:120,ag:25},
+  {s:"Semana 2",mes:"marzo",ds:"miércoles",f:46085,leads:146,ag:23},
+  {s:"Semana 2",mes:"marzo",ds:"jueves",f:46086,leads:120,ag:19},
+  {s:"Semana 2",mes:"marzo",ds:"viernes",f:46087,leads:128,ag:15},
+  {s:"Semana 2",mes:"marzo",ds:"sábado",f:46088,leads:115,ag:8},
+  {s:"Semana 2",mes:"marzo",ds:"domingo",f:46089,leads:112,ag:4},
+  {s:"Semana 3",mes:"marzo",ds:"lunes",f:46090,leads:140,ag:29},
+  {s:"Semana 3",mes:"marzo",ds:"martes",f:46091,leads:149,ag:31},
+  {s:"Semana 3",mes:"marzo",ds:"miércoles",f:46092,leads:146,ag:23},
+  {s:"Semana 3",mes:"marzo",ds:"jueves",f:46093,leads:122,ag:23},
+  {s:"Semana 3",mes:"marzo",ds:"viernes",f:46094,leads:170,ag:20},
+  {s:"Semana 3",mes:"marzo",ds:"sábado",f:46095,leads:166,ag:7},
+  {s:"Semana 3",mes:"marzo",ds:"domingo",f:46096,leads:169,ag:3},
+  {s:"Semana 4",mes:"marzo",ds:"lunes",f:46097,leads:218,ag:22},
+  {s:"Semana 4",mes:"marzo",ds:"martes",f:46098,leads:291,ag:17},
+  {s:"Semana 4",mes:"marzo",ds:"miércoles",f:46099,leads:218,ag:13},
+  {s:"Semana 4",mes:"marzo",ds:"jueves",f:46100,leads:190,ag:23},
+  {s:"Semana 4",mes:"marzo",ds:"viernes",f:46101,leads:145,ag:10},
+  {s:"Semana 4",mes:"marzo",ds:"sábado",f:46102,leads:164,ag:2},
+  {s:"Semana 4",mes:"marzo",ds:"domingo",f:46103,leads:169,ag:0},
+  {s:"Semana 5",mes:"marzo",ds:"lunes",f:46104,leads:156,ag:19},
+  {s:"Semana 5",mes:"marzo",ds:"martes",f:46105,leads:209,ag:24},
+  {s:"Semana 5",mes:"marzo",ds:"miércoles",f:46106,leads:192,ag:18},
+  {s:"Semana 5",mes:"marzo",ds:"jueves",f:46107,leads:191,ag:18},
+  {s:"Semana 5",mes:"marzo",ds:"viernes",f:46108,leads:187,ag:15},
+  {s:"Semana 5",mes:"marzo",ds:"sábado",f:46109,leads:92,ag:9},
+  {s:"Semana 5",mes:"marzo",ds:"domingo",f:46110,leads:164,ag:1},
+  {s:"Semana 6",mes:"marzo",ds:"lunes",f:46111,leads:172,ag:15},
+  {s:"Semana 6",mes:"marzo",ds:"martes",f:46112,leads:181,ag:12},
+  {s:"Semana 1",mes:"abril",ds:"miércoles",f:46113,leads:180,ag:13},
+  {s:"Semana 1",mes:"abril",ds:"jueves",f:46114,leads:142,ag:3},
+  {s:"Semana 1",mes:"abril",ds:"viernes",f:46115,leads:192,ag:4},
+  {s:"Semana 1",mes:"abril",ds:"sábado",f:46116,leads:168,ag:10},
+  {s:"Semana 1",mes:"abril",ds:"domingo",f:46117,leads:220,ag:3},
+  {s:"Semana 2",mes:"abril",ds:"lunes",f:46118,leads:225,ag:25},
+  {s:"Semana 2",mes:"abril",ds:"martes",f:46119,leads:232,ag:21},
+  {s:"Semana 2",mes:"abril",ds:"miércoles",f:46120,leads:180,ag:16},
+  {s:"Semana 2",mes:"abril",ds:"jueves",f:46121,leads:187,ag:14},
+  {s:"Semana 2",mes:"abril",ds:"viernes",f:46122,leads:160,ag:17},
+  {s:"Semana 2",mes:"abril",ds:"sábado",f:46123,leads:182,ag:5},
+  {s:"Semana 2",mes:"abril",ds:"domingo",f:46124,leads:222,ag:0},
+  {s:"Semana 3",mes:"abril",ds:"lunes",f:46125,leads:271,ag:18},
+  {s:"Semana 3",mes:"abril",ds:"martes",f:46126,leads:223,ag:20},
+  {s:"Semana 3",mes:"abril",ds:"miércoles",f:46127,leads:213,ag:19},
+  {s:"Semana 3",mes:"abril",ds:"jueves",f:46128,leads:196,ag:14},
+  {s:"Semana 3",mes:"abril",ds:"viernes",f:46129,leads:177,ag:20},
+  {s:"Semana 3",mes:"abril",ds:"sábado",f:46130,leads:197,ag:14},
+  {s:"Semana 3",mes:"abril",ds:"domingo",f:46131,leads:194,ag:1},
+  {s:"Semana 4",mes:"abril",ds:"lunes",f:46132,leads:197,ag:31},
+  {s:"Semana 4",mes:"abril",ds:"martes",f:46133,leads:196,ag:18},
+  {s:"Semana 4",mes:"abril",ds:"miércoles",f:46134,leads:231,ag:34},
+  {s:"Semana 4",mes:"abril",ds:"jueves",f:46135,leads:187,ag:24},
+  {s:"Semana 4",mes:"abril",ds:"viernes",f:46136,leads:159,ag:26},
+  {s:"Semana 4",mes:"abril",ds:"sábado",f:46137,leads:180,ag:2},
+  {s:"Semana 4",mes:"abril",ds:"domingo",f:46138,leads:175,ag:2},
+  {s:"Semana 5",mes:"abril",ds:"lunes",f:46139,leads:196,ag:28},
+  {s:"Semana 5",mes:"abril",ds:"martes",f:46140,leads:196,ag:15},
+  {s:"Semana 5",mes:"abril",ds:"miércoles",f:46141,leads:139,ag:15},
+  {s:"Semana 5",mes:"abril",ds:"jueves",f:46142,leads:127,ag:22},
+  {s:"Semana 1",mes:"mayo",ds:"viernes",f:46143,leads:111,ag:0},
+  {s:"Semana 1",mes:"mayo",ds:"sábado",f:46144,leads:95,ag:16},
+  {s:"Semana 1",mes:"mayo",ds:"domingo",f:46145,leads:51,ag:4},
+  {s:"Semana 2",mes:"mayo",ds:"lunes",f:46146,leads:198,ag:37},
+  {s:"Semana 2",mes:"mayo",ds:"martes",f:46147,leads:139,ag:32},
+  {s:"Semana 2",mes:"mayo",ds:"miércoles",f:46148,leads:161,ag:28},
+  {s:"Semana 2",mes:"mayo",ds:"jueves",f:46149,leads:238,ag:18},
+  {s:"Semana 2",mes:"mayo",ds:"viernes",f:46150,leads:206,ag:16},
+];
+
+const MESES=["febrero","marzo","abril","mayo"];
+const DS=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+const C_LEADS="#7EB8C9", C_AG="#8FBF9F", C_CONV="#C9956A";
+const C_LEADS_BG="rgba(126,184,201,0.18)", C_AG_BG="rgba(143,191,159,0.18)", C_CONV_BG="rgba(201,149,106,0.1)";
+
+let charts={}, showLeads=true, showAg=true;
+
+function toDate(f){const b=new Date(1899,11,30);b.setDate(b.getDate()+f);return b;}
+function fmtD(f){const d=toDate(f);return d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit"});}
+function pct(l,a){return l>0?+(a/l*100).toFixed(1):0;}
+function avg(arr){return arr.length?+(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1):0;}
+
+function filtrar(){
+  const mes=document.getElementById("filtMes").value;
+  const sem=document.getElementById("filtSem").value;
+  return RAW.filter(d=>{
+    if(mes!=="todos"&&d.mes!==mes)return false;
+    if(sem!=="todas"&&(d.mes+" · "+d.s)!==sem)return false;
+    return true;
+  });
+}
+
+function updateSemSelect(){
+  const mes=document.getElementById("filtMes").value;
+  const sel=document.getElementById("filtSem");
+  const prev=sel.value;
+  sel.innerHTML='<option value="todas">Todas las semanas</option>';
+  const keys=[...new Set(RAW.filter(d=>mes==="todos"||d.mes===mes).map(d=>d.mes+" · "+d.s))];
+  keys.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);});
+  if(keys.includes(prev))sel.value=prev;
+}
+
+function destroyAll(){Object.values(charts).forEach(c=>c.destroy());charts={};}
+
+function mkChart(id,cfg){
+  if(charts[id])charts[id].destroy();
+  const el=document.getElementById(id);
+  if(el)charts[id]=new Chart(el,cfg);
+}
+
+function commonOpts(y2=false){
+  return {
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:"index",intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{
+      if(ctx.dataset.yAxisID==="y2")return " Conv: "+ctx.parsed.y.toFixed(1)+"%";
+      return " "+ctx.dataset.label+": "+ctx.parsed.y.toLocaleString();
+    }}}},
+    scales:{
+      x:{ticks:{font:{size:9},maxRotation:50},grid:{color:"rgba(0,0,0,0.04)"}},
+      y:{beginAtZero:true,position:"left",ticks:{font:{size:9}},grid:{color:"rgba(0,0,0,0.04)"}},
+      ...(y2?{y2:{beginAtZero:true,position:"right",grid:{drawOnChartArea:false},ticks:{font:{size:9},callback:v=>v.toFixed(0)+"%"}}}:{})
+    }
+  };
+}
+
+function buildDia(data){
+  const labels=data.map(d=>fmtD(d.f));
+  const dsLeads={label:"Leads",data:data.map(d=>d.leads),type:"bar",backgroundColor:C_LEADS,borderRadius:3,yAxisID:"y",hidden:!showLeads};
+  const dsAg={label:"Agendados",data:data.map(d=>d.ag),type:"bar",backgroundColor:C_AG,borderRadius:3,yAxisID:"y",hidden:!showAg};
+  const dsConv={label:"Conversión",data:data.map(d=>pct(d.leads,d.ag)),type:"line",borderColor:C_CONV,backgroundColor:C_CONV_BG,tension:.35,pointRadius:3,pointHoverRadius:5,fill:true,yAxisID:"y2",borderWidth:2};
+  mkChart("c-dia",{data:{labels,datasets:[dsLeads,dsAg,dsConv]},options:{...commonOpts(true),scales:{...commonOpts(true).scales,x:{ticks:{font:{size:9},maxRotation:55,autoSkip:data.length>25},grid:{color:"rgba(0,0,0,0.04)"}}}}} );
+
+  const convArr=data.map(d=>pct(d.leads,d.ag));
+  const maxC=Math.max(...convArr), minC=Math.min(...convArr.filter(v=>v>0));
+  const maxDay=data[convArr.indexOf(maxC)];
+  const minDay=data[convArr.findIndex(v=>v===minC)];
+  const totalL=data.reduce((a,d)=>a+d.leads,0);
+  const totalA=data.reduce((a,d)=>a+d.ag,0);
+  const promConv=pct(totalL,totalA);
+  const weekends=data.filter(d=>d.ds==="sábado"||d.ds==="domingo");
+  const weekendConv=pct(weekends.reduce((a,d)=>a+d.leads,0),weekends.reduce((a,d)=>a+d.ag,0));
+  document.getElementById("sum-dia").innerHTML=
+    `Período analizado: <strong>${data.length} días</strong> con <strong>${totalL.toLocaleString()} leads</strong> y <strong>${totalA} agendados</strong>. `+
+    `Conversión promedio: <strong>${promConv}%</strong>. `+
+    `Pico más alto el <strong>${fmtD(maxDay.f)} (${maxDay.ds})</strong> con <strong>${maxC.toFixed(1)}%</strong>. `+
+    `Punto más bajo: <strong>${fmtD(minDay.f)} (${minDay.ds})</strong> con <strong>${minC.toFixed(1)}%</strong>. `+
+    (weekends.length?`Fines de semana promedian <strong>${weekendConv}%</strong> de conversión.`:"");
+}
+
+function buildSemana(data){
+  const map={};
+  data.forEach(d=>{const k=d.mes+" · "+d.s;if(!map[k])map[k]={leads:0,ag:0};map[k].leads+=d.leads;map[k].ag+=d.ag;});
+  const labels=Object.keys(map);
+  const leads=labels.map(k=>map[k].leads);
+  const ags=labels.map(k=>map[k].ag);
+  const convs=labels.map(k=>pct(map[k].leads,map[k].ag));
+  mkChart("c-sem",{data:{labels,datasets:[
+    {label:"Leads",data:leads,type:"bar",backgroundColor:C_LEADS,borderRadius:4,yAxisID:"y"},
+    {label:"Agendados",data:ags,type:"bar",backgroundColor:C_AG,borderRadius:4,yAxisID:"y"},
+    {label:"Conversión",data:convs,type:"line",borderColor:C_CONV,backgroundColor:C_CONV_BG,tension:.35,pointRadius:4,pointHoverRadius:6,fill:true,yAxisID:"y2",borderWidth:2}
+  ]},options:{...commonOpts(true),scales:{...commonOpts(true).scales,x:{ticks:{font:{size:9},maxRotation:45,autoSkip:false},grid:{color:"rgba(0,0,0,0.04)"}}}}});
+
+  const maxConvIdx=convs.indexOf(Math.max(...convs));
+  const minConvIdx=convs.indexOf(Math.min(...convs.filter(v=>v>0)));
+  const totalL=leads.reduce((a,b)=>a+b,0), totalA=ags.reduce((a,b)=>a+b,0);
+  document.getElementById("sum-sem").innerHTML=
+    `Se analizan <strong>${labels.length} semanas</strong>. Total: <strong>${totalL.toLocaleString()} leads</strong> y <strong>${totalA} agendados</strong>. `+
+    `Mejor semana: <strong>${labels[maxConvIdx]}</strong> con <strong>${convs[maxConvIdx].toFixed(1)}%</strong> de conversión. `+
+    `Semana más baja: <strong>${labels[minConvIdx]}</strong> con <strong>${convs[minConvIdx].toFixed(1)}%</strong>. `+
+    `La línea de conversión muestra ${convs[convs.length-1]>convs[0]?"una tendencia <strong>al alza</strong>":"variaciones sin tendencia clara"} en el período.`;
+}
+
+function buildDiaSem(data){
+  const map={};
+  DS.forEach(k=>map[k]={leads:[],ag:[]});
+  data.forEach(d=>{if(map[d.ds]){map[d.ds].leads.push(d.leads);map[d.ds].ag.push(d.ag);}});
+  const labels=DS;
+  const avLeads=labels.map(k=>avg(map[k].leads));
+  const avAg=labels.map(k=>avg(map[k].ag));
+  const convs=labels.map(k=>pct(map[k].leads.reduce((a,b)=>a+b,0),map[k].ag.reduce((a,b)=>a+b,0)));
+
+  mkChart("c-ds-l",{type:"bar",data:{labels,datasets:[{label:"Leads prom",data:avLeads,backgroundColor:C_LEADS,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:9}}}}}});
+  mkChart("c-ds-a",{type:"bar",data:{labels,datasets:[{label:"Agendados prom",data:avAg,backgroundColor:C_AG,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:9}}}}}});
+  mkChart("c-ds-c",{type:"line",data:{labels,datasets:[{label:"Conv %",data:convs,borderColor:C_CONV,backgroundColor:C_CONV_BG,tension:.35,pointRadius:5,pointHoverRadius:7,fill:true,borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:9},callback:v=>v.toFixed(0)+"%"}}}}});
+
+  const bestDs=labels[convs.indexOf(Math.max(...convs))];
+  const worstDs=labels[convs.indexOf(Math.min(...convs.filter(v=>v>0)))];
+  const bestLeadDs=labels[avLeads.indexOf(Math.max(...avLeads))];
+  document.getElementById("sum-ds").innerHTML=
+    `El día con <strong>mayor conversión</strong> es el <strong>${bestDs}</strong> (${Math.max(...convs).toFixed(1)}%). `+
+    `El de <strong>menor conversión</strong> es el <strong>${worstDs}</strong> (${Math.min(...convs.filter(v=>v>0)).toFixed(1)}%). `+
+    `El <strong>${bestLeadDs}</strong> concentra el mayor volumen de leads promedio (<strong>${Math.max(...avLeads).toFixed(0)}</strong>). `+
+    `Fines de semana muestran conversión notablemente inferior a los días laborables.`;
+}
+
+function buildMes(data){
+  const map={};
+  MESES.forEach(m=>map[m]={leads:0,ag:0});
+  data.forEach(d=>{if(map[d.mes]){map[d.mes].leads+=d.leads;map[d.mes].ag+=d.ag;}});
+  const labels=MESES.filter(m=>map[m].leads>0).map(m=>m.charAt(0).toUpperCase()+m.slice(1));
+  const meses=MESES.filter(m=>map[m].leads>0);
+  const leads=meses.map(m=>map[m].leads);
+  const ags=meses.map(m=>map[m].ag);
+  const convs=meses.map(m=>pct(map[m].leads,map[m].ag));
+  mkChart("c-mes",{data:{labels,datasets:[
+    {label:"Leads",data:leads,type:"bar",backgroundColor:C_LEADS,borderRadius:5,yAxisID:"y"},
+    {label:"Agendados",data:ags,type:"bar",backgroundColor:C_AG,borderRadius:5,yAxisID:"y"},
+    {label:"Conversión",data:convs,type:"line",borderColor:C_CONV,backgroundColor:C_CONV_BG,tension:.4,pointRadius:6,pointHoverRadius:8,fill:true,yAxisID:"y2",borderWidth:2.5}
+  ]},options:{...commonOpts(true),scales:{...commonOpts(true).scales,x:{ticks:{font:{size:11},autoSkip:false},grid:{color:"rgba(0,0,0,0.04)"}}}}});
+
+  const maxConvM=meses[convs.indexOf(Math.max(...convs))];
+  const minConvM=meses[convs.indexOf(Math.min(...convs.filter(v=>v>0)))];
+  const trend=convs[convs.length-1]>convs[0]?"creciente":"decreciente";
+  document.getElementById("sum-mes").innerHTML=
+    `Datos disponibles para <strong>${labels.length} meses</strong>. `+
+    `<strong>${maxConvM.charAt(0).toUpperCase()+maxConvM.slice(1)}</strong> fue el mes con mayor conversión (<strong>${Math.max(...convs).toFixed(1)}%</strong>). `+
+    `<strong>${minConvM.charAt(0).toUpperCase()+minConvM.slice(1)}</strong> tuvo la conversión más baja (<strong>${Math.min(...convs.filter(v=>v>0)).toFixed(1)}%</strong>). `+
+    `La tendencia general es <strong>${trend}</strong> a lo largo del período. `+
+    `Mayo, con datos parciales, muestra una de las tasas más prometedoras.`;
+}
+
+function updateKPIs(data){
+  const tL=data.reduce((a,d)=>a+d.leads,0);
+  const tA=data.reduce((a,d)=>a+d.ag,0);
+  const c=pct(tL,tA);
+  document.getElementById("k-leads").textContent=tL.toLocaleString();
+  document.getElementById("k-ag").textContent=tA.toLocaleString();
+  document.getElementById("k-conv").textContent=c.toFixed(1)+"%";
+  document.getElementById("k-dias").textContent=data.length;
+  const convArr=data.map(d=>pct(d.leads,d.ag)).filter(v=>v>0);
+  const maxC=convArr.length?Math.max(...convArr):0;
+  document.getElementById("k-conv-d").innerHTML=`<span style="color:#8FAF7A;font-size:11px">↑ máx ${maxC.toFixed(1)}%</span>`;
+}
+
+function render(){
+  const data=filtrar();
+  updateKPIs(data);
+  const view=document.querySelector(".tab.on")?.dataset.v;
+  if(view==="dia")buildDia(data);
+  else if(view==="semana")buildSemana(data);
+  else if(view==="diasem")buildDiaSem(data);
+  else if(view==="mes")buildMes(data);
+}
+
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
+    btn.classList.add("on");
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+    document.getElementById("view-"+btn.dataset.v).classList.add("on");
+    render();
+  });
+});
+
+document.getElementById("filtMes").addEventListener("change",()=>{
+  updateSemSelect();
+  render();
+});
+document.getElementById("filtSem").addEventListener("change",render);
+
+document.getElementById("tog-leads").addEventListener("click",function(){
+  showLeads=!showLeads;
+  this.classList.toggle("on",showLeads);
+  render();
+});
+document.getElementById("tog-ag").addEventListener("click",function(){
+  showAg=!showAg;
+  this.classList.toggle("on",showAg);
+  render();
+});
+
+updateSemSelect();
+render();
+</script>
